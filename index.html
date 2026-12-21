@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0B0D1A">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,17 +25,26 @@
 
   <!-- HOME SCREEN -->
   <section id="home" class="active">
-    <h1>Multiply!</h1>
-    <p class="subtitle">Times Table Trainer</p>
-    <button id="name-btn" class="name-btn">Add your name ✏️</button>
+    <header class="app-header">
+      <img src="favicon.svg" alt="" width="46" height="46">
+      <div>
+        <h1>Multiply!</h1>
+        <button id="name-btn" class="name-btn">Add your name ✏️</button>
+      </div>
+      <button id="mute-btn" class="mute-btn" title="Toggle sound" aria-label="Mute sound">🔊</button>
+    </header>
 
     <div id="player-level-widget" class="player-level-widget" role="button" tabindex="0" aria-label="See all ranks">
-      <div id="player-level" class="player-level"></div>
+      <div id="player-level" class="player-level">
+        <span class="rank-label">Current Rank: </span>
+        <span id="rank-badge" aria-hidden="true"></span>
+        <span id="rank-name"></span>
+      </div>
       <div class="level-bar-wrap">
         <div id="level-bar" class="level-bar"></div>
       </div>
       <div id="next-level" class="next-level"></div>
-      <div class="rank-hint">Tap to see all ranks ›</div>
+      <span class="rank-hint" aria-hidden="true">›</span>
     </div>
 
     <div class="stats-row">
@@ -50,7 +59,7 @@
     </div>
 
     <div class="timer-selector">
-      <label>Game Time</label>
+      <h2>Game time</h2>
       <div class="timer-buttons" id="timer-buttons">
         <button data-minutes="1">1 min</button>
         <button data-minutes="2">2 min</button>
@@ -58,20 +67,17 @@
         <button data-minutes="4">4 min</button>
         <button data-minutes="5" class="selected">5 min</button>
       </div>
-    </div>
-
-    <button id="mute-btn" class="mute-btn" title="Toggle sound" aria-label="Toggle sound">🔊</button>
-
-    <button id="start-btn" class="primary-btn">Start Game</button>
-
-    <div class="home-nav-row">
-      <button id="practice-mode-btn" class="secondary-btn">Practice</button>
-      <button id="challenge-btn" class="secondary-btn">Challenge</button>
+      <button id="start-btn" class="primary-btn">Start Game</button>
     </div>
 
     <div class="home-nav-row">
-      <button id="history-btn" class="secondary-btn">History</button>
-      <button id="weakest-btn" class="secondary-btn">Weakest Facts</button>
+      <button id="practice-mode-btn" class="secondary-btn"><span aria-hidden="true">🎯</span>Practice</button>
+      <button id="challenge-btn" class="secondary-btn"><span aria-hidden="true">🏆</span>Challenge</button>
+    </div>
+
+    <div class="home-nav-row">
+      <button id="history-btn" class="secondary-btn"><span aria-hidden="true">📊</span>History</button>
+      <button id="weakest-btn" class="secondary-btn"><span aria-hidden="true">💪</span>Skills to Build</button>
     </div>
 
     <button id="last-round-btn" class="secondary-btn" style="display:none;">Last Round Stats</button>
@@ -137,7 +143,6 @@
       </div>
     </details>
 
-    <p class="build-info">Build 2026-10-03 20:45</p>
   </section>
 
   <!-- PRACTICE CONFIG SCREEN -->
@@ -241,7 +246,7 @@
 
   <!-- WEAKEST FACTS SCREEN -->
   <section id="weakest">
-    <h1>Weakest Facts</h1>
+    <h1>Skills to Build</h1>
     <div id="weakest-list" class="weakest-list"></div>
     <button id="weakest-back-btn" class="secondary-btn">Back Home</button>
   </section>
@@ -330,12 +335,12 @@
 
     <div id="problem-display" class="problem">7 × 8</div>
 
-    <div id="question-timer-wrap" style="display:none;">
+    <div id="question-timer-wrap" style="visibility:hidden;">
       <div id="question-timer-bar"></div>
     </div>
 
     <div class="answer-area">
-      <input type="number" id="answer-input" readonly autocomplete="off" placeholder="?">
+      <input type="number" id="answer-input" aria-label="Your answer" readonly autocomplete="off" placeholder="?">
     </div>
 
     <div id="numpad">
@@ -348,12 +353,12 @@
       <button class="numpad-btn" data-digit="7">7</button>
       <button class="numpad-btn" data-digit="8">8</button>
       <button class="numpad-btn" data-digit="9">9</button>
-      <button class="numpad-btn" id="numpad-back">&#x232B;</button>
+      <button class="numpad-btn" id="numpad-back" aria-label="Delete digit">&#x232B;</button>
       <button class="numpad-btn" data-digit="0">0</button>
-      <button class="numpad-btn" id="numpad-submit">&#x2713;</button>
+      <button class="numpad-btn" id="numpad-submit" aria-label="Check answer">&#x2713;</button>
     </div>
 
-    <div id="feedback" class="feedback"></div>
+    <div id="feedback" role="status" class="feedback"></div>
     <div id="session-score" class="session-score">0 correct</div>
   </section>
 

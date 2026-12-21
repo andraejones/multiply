@@ -756,6 +756,7 @@
       sections[i].classList.remove('active');
     }
     document.getElementById(name).classList.add('active');
+    window.scrollTo(0, 0);
     document.getElementById('star-field').classList.toggle('flying', name === 'home' || name === 'summary');
     updateBgMusic(name);
   }
@@ -810,6 +811,7 @@
     input.value = '';
     input.placeholder = '?';
     session.problemStartTime = Date.now();
+    if (session.paused) session.pauseStarted = session.problemStartTime;
     session.advancing = false;
     session.waitingForRetype = false;
     session.requiredRetype = null;
@@ -828,18 +830,18 @@
     clearInterval(session.questionTimerInterval);
     var qWrap = document.getElementById('question-timer-wrap');
     var qBar = document.getElementById('question-timer-bar');
-    qWrap.style.display = 'none';
+    qWrap.style.visibility = 'hidden';
     qBar.style.width = '100%';
     session.questionTimerInterval = setInterval(function () {
       if (session.paused) return;
       session.questionTimeLeft -= 100;
       if (session.questionTimeLeft <= 3000) {
-        qWrap.style.display = '';
+        qWrap.style.visibility = 'visible';
         qBar.style.width = Math.max(0, (session.questionTimeLeft / 3000) * 100) + '%';
       }
       if (session.questionTimeLeft <= 0) {
         clearInterval(session.questionTimerInterval);
-        qWrap.style.display = 'none';
+        qWrap.style.visibility = 'hidden';
         onExpire();
       }
     }, 100);
@@ -912,7 +914,7 @@
       return;
     }
     celebrationShowing = true;
-    session.paused = true;
+    setPaused(true);
     var item = celebrationQueue.shift();
     var overlay = document.getElementById('celebration-overlay');
 
@@ -946,7 +948,7 @@
       if (session.roundId !== round) return;
       overlay.style.display = 'none';
       // Auto-dismissing in a background tab must not restart the clock
-      session.paused = document.hidden;
+      setPaused(document.hidden);
       // Show next in queue or resume
       if (celebrationQueue.length > 0) {
         showNextCelebration();
@@ -1002,7 +1004,6 @@
     fb.className = 'feedback wrong';
     playWrongSound();
     updateHud();
-    if (!session.sandboxMode) saveData();
 
     var input = document.getElementById('answer-input');
     input.value = '';
@@ -1040,8 +1041,6 @@
   // --- Submit ---
   function submitAnswer() {
     if (session.paused || session.advancing) return;
-    clearInterval(session.questionTimerInterval);
-    document.getElementById('question-timer-wrap').style.display = 'none';
     var input = document.getElementById('answer-input');
 
     // Handle retype mode
@@ -1068,6 +1067,8 @@
 
     var value = parseInt(input.value, 10);
     if (isNaN(value)) return;
+    clearInterval(session.questionTimerInterval);
+    document.getElementById('question-timer-wrap').style.visibility = 'hidden';
 
     var key = session.currentFact;
     var parts = key.split('x').map(Number);
@@ -1102,8 +1103,6 @@
       playCorrectSound();
       updateHud();
 
-      if (!session.sandboxMode) saveData();
-
       // Check for gold mastery milestone (weight dropped to 2 or below)
       var justMastered = !session.sandboxMode && fact.weight <= 2 && oldWeight > 2;
 
@@ -1113,7 +1112,6 @@
         LEVELS.indexOf(currentLevel) > levelIndexByTitle(data.lastTitle);
       if (!session.sandboxMode && currentLevel.title !== data.lastTitle) {
         data.lastTitle = currentLevel.title;
-        saveData();
       }
 
       // In challenge mode, skip celebrations and advance immediately
@@ -1236,8 +1234,7 @@
   function beginRound() {
     session.initialTimerSeconds = session.timerSeconds;
     session.endedEarly = false;
-    // Fact progress is saved answer by answer; keep a copy so a round
-    // ended early can be undone (see endSession)
+    // Keep changes in memory until completion so a reload also cancels the round.
     session.snapshot = session.sandboxMode ? null :
       JSON.stringify({ facts: data.facts, lastTitle: data.lastTitle });
     document.getElementById('celebration-overlay').style.display = 'none';
@@ -1298,7 +1295,7 @@
     session.timerInterval = null;
     clearInterval(session.questionTimerInterval);
     session.questionTimeLeft = 0;
-    document.getElementById('question-timer-wrap').style.display = 'none';
+    document.getElementById('question-timer-wrap').style.visibility = 'hidden';
     // A challenge round can time out while the end-round modal is open
     // (its timer runs on wall clock and ignores pause)
     document.getElementById('end-modal').style.display = 'none';
@@ -1315,7 +1312,6 @@
       var snap = JSON.parse(session.snapshot);
       data.facts = snap.facts;
       data.lastTitle = snap.lastTitle;
-      saveData();
     } else if (!session.sandboxMode) {
       // Update history
       var today = todayLocal();
@@ -2124,6 +2120,30 @@
     }
   }
 
+  function setSelected(button, selected) {
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+
+  function renderDuration(id, minutes) {
+    document.querySelectorAll('#' + id + ' button').forEach(function (button) {
+      setSelected(button, Number(button.dataset.minutes) === minutes);
+    });
+  }
+
+  function renderFacts(id, mask) {
+    document.querySelectorAll('#' + id + ' .fact-toggle').forEach(function (button) {
+      var fact = button.dataset.fact;
+      var bits = fact === 'all' ? 0xFFF : 1 << (Number(fact) - 1);
+      setSelected(button, (mask & bits) === bits);
+    });
+  }
+
+  function toggleFact(mask, fact) {
+    if (fact === 'all') return mask === 0xFFF ? 0 : 0xFFF;
+    return mask ^ (1 << (Number(fact) - 1));
+  }
+
   // --- Home ---
   function renderHome() {
     document.getElementById('name-btn').textContent = data.name ? 'Hi, ' + data.name + '! \uD83D\uDC4B' : 'Add your name \u270F\uFE0F';
@@ -2140,7 +2160,8 @@
     var levelIndex = LEVELS.indexOf(level);
     var nextLevel = LEVELS[levelIndex + 1] || null;
 
-    document.getElementById('player-level').textContent = 'Current Rank: ' + level.badge + ' ' + level.title;
+    document.getElementById('rank-badge').textContent = level.badge;
+    document.getElementById('rank-name').textContent = level.title;
 
     // Progress bar: how far through current level toward next
     var barPct = 0;
@@ -2156,7 +2177,7 @@
     // Next level (faded)
     var nextEl = document.getElementById('next-level');
     if (nextLevel) {
-      nextEl.textContent = 'Next Rank: ' + nextLevel.badge + ' ' + nextLevel.title;
+      nextEl.textContent = 'Next up · ' + nextLevel.title;
       nextEl.style.display = '';
     } else {
       nextEl.style.display = 'none';
@@ -2167,11 +2188,7 @@
       saveData();
     }
 
-    // Highlight selected timer
-    var timerBtns = document.querySelectorAll('#timer-buttons button');
-    for (var i = 0; i < timerBtns.length; i++) {
-      timerBtns[i].classList.toggle('selected', parseInt(timerBtns[i].dataset.minutes, 10) === data.settings.timerMinutes);
-    }
+    renderDuration('timer-buttons', data.settings.timerMinutes);
 
     // Last round button
     var btn = document.getElementById('last-round-btn');
@@ -2190,13 +2207,20 @@
     }
   }
 
+  function setPaused(paused) {
+    if (session.paused === paused) return;
+    if (paused) session.pauseStarted = Date.now();
+    else session.problemStartTime += Date.now() - session.pauseStarted;
+    session.paused = paused;
+  }
+
   // --- Visibility API (pause when tab hidden) ---
   document.addEventListener('visibilitychange', function () {
     if (!session.timerInterval) return;
     if (!document.hidden && document.getElementById('streak-overlay').style.display !== 'none') return;
     if (!document.hidden && document.getElementById('celebration-overlay').style.display !== 'none') return;
     if (!document.hidden && document.getElementById('end-modal').style.display !== 'none') return;
-    session.paused = document.hidden;
+    setPaused(document.hidden);
   });
 
   // --- Transfer: Export / Import ---
@@ -2327,8 +2351,13 @@
     return null; // success
   }
 
+  async function copyText(text) {
+    await navigator.clipboard.writeText(text);
+  }
+
   // --- Event Listeners ---
   function updateMuteBtn() {
+    document.getElementById('mute-btn').setAttribute('aria-pressed', String(data.settings.muted));
     document.getElementById('mute-btn').textContent = data.settings.muted ? '🔇' : '🔊';
   }
   document.getElementById('mute-btn').addEventListener('click', function () {
@@ -2363,7 +2392,7 @@
 
   document.getElementById('copy-btn').addEventListener('click', function () {
     var code = document.getElementById('export-code').value;
-    navigator.clipboard.writeText(code).then(function () {
+    copyText(code).then(function () {
       document.getElementById('copy-msg').textContent = 'Copied!';
       document.getElementById('copy-msg').style.color = 'var(--correct)';
     }).catch(function () {
@@ -2397,11 +2426,11 @@
 
   function closeEndModal() {
     endModal.style.display = 'none';
-    session.paused = false;
+    setPaused(document.hidden);
   }
 
   document.getElementById('end-btn').addEventListener('click', function () {
-    session.paused = true;
+    setPaused(true);
     endModal.style.display = '';
     document.getElementById('end-cancel-btn').focus();
   });
@@ -2483,7 +2512,7 @@
   document.getElementById('share-copy-btn').addEventListener('click', function () {
     var linkEl = document.getElementById('share-link');
     var msg = document.getElementById('share-msg');
-    navigator.clipboard.writeText(linkEl.value).then(function () {
+    copyText(linkEl.value).then(function () {
       msg.textContent = 'Link copied!';
       msg.style.color = 'var(--correct)';
     }).catch(function () {
@@ -2631,7 +2660,7 @@
 
   document.getElementById('numpad').addEventListener('click', function (e) {
     var btn = e.target.closest('.numpad-btn');
-    if (!btn || session.paused) return;
+    if (!btn || session.paused || session.advancing) return;
     var input = document.getElementById('answer-input');
     if (btn.id === 'numpad-submit') {
       submitAnswer();
@@ -2644,7 +2673,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (!document.getElementById('practice').classList.contains('active')) return;
-    if (session.paused) return;
+    if (session.paused || session.advancing || e.ctrlKey || e.metaKey || e.altKey) return;
     var input = document.getElementById('answer-input');
     if (e.key >= '0' && e.key <= '9') {
       if (String(input.value).length < 3) input.value += e.key;
@@ -2673,10 +2702,7 @@
     if (!e.target.dataset.minutes) return;
     data.settings.timerMinutes = parseInt(e.target.dataset.minutes, 10);
     saveData();
-    var btns = document.querySelectorAll('#timer-buttons button');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle('selected', btns[i] === e.target);
-    }
+    renderDuration('timer-buttons', data.settings.timerMinutes);
   });
 
   // --- Challenge Event Listeners ---
@@ -2821,16 +2847,8 @@
     document.getElementById('challenge-start-val').textContent = '1';
     document.getElementById('challenge-code-input').value = '';
     document.getElementById('challenge-join-error').textContent = '';
-    // Reset round buttons
-    var rBtns = document.querySelectorAll('#challenge-round-buttons button');
-    for (var i = 0; i < rBtns.length; i++) {
-      rBtns[i].classList.toggle('selected', parseInt(rBtns[i].dataset.minutes, 10) === 1);
-    }
-    // Reset fact toggles
-    var fBtns = document.querySelectorAll('#fact-toggles .fact-toggle');
-    for (var i = 0; i < fBtns.length; i++) {
-      fBtns[i].classList.add('selected');
-    }
+    renderDuration('challenge-round-buttons', challengeRoundMinutes);
+    renderFacts('fact-toggles', challengeFactMask);
     showScreen('challenge');
   });
 
@@ -2850,41 +2868,15 @@
   document.getElementById('challenge-round-buttons').addEventListener('click', function (e) {
     if (!e.target.dataset.minutes) return;
     challengeRoundMinutes = parseInt(e.target.dataset.minutes, 10);
-    var btns = document.querySelectorAll('#challenge-round-buttons button');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle('selected', btns[i] === e.target);
-    }
+    renderDuration('challenge-round-buttons', challengeRoundMinutes);
   });
 
   document.getElementById('fact-toggles').addEventListener('click', function (e) {
     var btn = e.target.closest('.fact-toggle');
     if (!btn) return;
 
-    if (btn.dataset.fact === 'all') {
-      var allSelected = btn.classList.contains('selected');
-      var toggles = document.querySelectorAll('#fact-toggles .fact-toggle');
-      for (var i = 0; i < toggles.length; i++) {
-        if (allSelected) toggles[i].classList.remove('selected');
-        else toggles[i].classList.add('selected');
-      }
-    } else {
-      btn.classList.toggle('selected');
-      var allBtn = document.querySelector('#fact-toggles .fact-toggle[data-fact="all"]');
-      var numBtns = document.querySelectorAll('#fact-toggles .fact-toggle:not([data-fact="all"])');
-      var allOn = true;
-      for (var i = 0; i < numBtns.length; i++) {
-        if (!numBtns[i].classList.contains('selected')) { allOn = false; break; }
-      }
-      allBtn.classList.toggle('selected', allOn);
-    }
-
-    challengeFactMask = 0;
-    var numBtns = document.querySelectorAll('#fact-toggles .fact-toggle:not([data-fact="all"])');
-    for (var i = 0; i < numBtns.length; i++) {
-      if (numBtns[i].classList.contains('selected')) {
-        challengeFactMask |= (1 << (parseInt(numBtns[i].dataset.fact, 10) - 1));
-      }
-    }
+    challengeFactMask = toggleFact(challengeFactMask, btn.dataset.fact);
+    renderFacts('fact-toggles', challengeFactMask);
   });
 
   document.getElementById('generate-code-btn').addEventListener('click', function () {
@@ -2939,11 +2931,13 @@
 
   document.getElementById('challenge-copy-code-btn').addEventListener('click', function () {
     var code = document.getElementById('challenge-show-code').textContent;
-    navigator.clipboard.writeText(code).then(function () {
+    copyText(code).then(function () {
       document.getElementById('challenge-copy-code-btn').textContent = 'Copied!';
       setTimeout(function () {
         document.getElementById('challenge-copy-code-btn').textContent = 'Copy';
       }, 2000);
+    }).catch(function () {
+      window.prompt('Copy this challenge code', code);
     });
   });
 
@@ -2976,11 +2970,13 @@
     if (navigator.share) {
       navigator.share({ text: text }).catch(function () {});
     } else {
-      navigator.clipboard.writeText(text).then(function () {
+      copyText(text).then(function () {
         document.getElementById('share-score-btn').textContent = 'Copied!';
         setTimeout(function () {
           document.getElementById('share-score-btn').textContent = 'Share Score';
         }, 2000);
+      }).catch(function () {
+        window.prompt('Copy your score', text);
       });
     }
   });
@@ -3023,14 +3019,8 @@
   document.getElementById('practice-mode-btn').addEventListener('click', function () {
     practiceTimerMinutes = 5;
     practiceFactMask = 0xFFF;
-    var tBtns = document.querySelectorAll('#practice-timer-buttons button');
-    for (var i = 0; i < tBtns.length; i++) {
-      tBtns[i].classList.toggle('selected', parseInt(tBtns[i].dataset.minutes, 10) === 5);
-    }
-    var fBtns = document.querySelectorAll('#practice-fact-toggles .fact-toggle');
-    for (var i = 0; i < fBtns.length; i++) {
-      fBtns[i].classList.add('selected');
-    }
+    renderDuration('practice-timer-buttons', practiceTimerMinutes);
+    renderFacts('practice-fact-toggles', practiceFactMask);
     showScreen('practice-config');
   });
 
@@ -3043,30 +3033,14 @@
     var btn = e.target.closest('button[data-minutes]');
     if (!btn) return;
     practiceTimerMinutes = parseInt(btn.dataset.minutes, 10);
-    var btns = document.querySelectorAll('#practice-timer-buttons button');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle('selected', btns[i] === btn);
-    }
+    renderDuration('practice-timer-buttons', practiceTimerMinutes);
   });
 
   document.getElementById('practice-fact-toggles').addEventListener('click', function (e) {
     var btn = e.target.closest('.fact-toggle');
     if (!btn) return;
-    var fact = btn.dataset.fact;
-    var fBtns = document.querySelectorAll('#practice-fact-toggles .fact-toggle');
-    if (fact === 'all') {
-      var allSelected = (practiceFactMask === 0xFFF);
-      practiceFactMask = allSelected ? 0 : 0xFFF;
-      for (var i = 0; i < fBtns.length; i++) {
-        fBtns[i].classList.toggle('selected', !allSelected);
-      }
-    } else {
-      var bit = 1 << (parseInt(fact, 10) - 1);
-      practiceFactMask ^= bit;
-      btn.classList.toggle('selected', !!(practiceFactMask & bit));
-      var allBtn = document.querySelector('#practice-fact-toggles .fact-toggle[data-fact="all"]');
-      allBtn.classList.toggle('selected', practiceFactMask === 0xFFF);
-    }
+    practiceFactMask = toggleFact(practiceFactMask, btn.dataset.fact);
+    renderFacts('practice-fact-toggles', practiceFactMask);
   });
 
   document.getElementById('practice-start-btn').addEventListener('click', function () {

@@ -352,6 +352,31 @@ function ok(msg) { console.log('ok: ' + msg); }
   else if (!lapsedStreak.startsWith('0')) fail('lapsed streak still shown: ' + lapsedStreak);
   else ok('daily streak shows while alive, 0 once lapsed');
 
+  // An empty submit and a failed correction must both leave the clock running.
+  const timed = await browser.newPage({ viewport: { width: 320, height: 568 } });
+  await timed.clock.install();
+  await timed.goto(APP);
+  await timed.click('#start-btn');
+  const keypad = await timed.locator('#numpad').boundingBox();
+  if (keypad.y + keypad.height > 568) fail('small phone keypad extends below viewport');
+  else ok('small phone keypad fits');
+  await timed.keyboard.press('Enter');
+  await timed.clock.runFor(10500);
+  if (await timed.locator('#answer-input').getAttribute('placeholder') === '?') fail('empty answer stopped timeout');
+  else ok('empty answer preserves timeout');
+  await timed.keyboard.press('0');
+  await timed.keyboard.press('Enter');
+  await timed.clock.runFor(10500);
+  if (await timed.locator('#answer-input').getAttribute('placeholder') !== '?') fail('wrong correction stopped timeout');
+  else ok('wrong correction preserves timeout');
+  await timed.reload();
+  const attempts = await timed.evaluate(() => Object.values(
+    JSON.parse(localStorage.getItem('multiply-trainer')).facts
+  ).some(fact => fact.attempts > 0));
+  if (attempts) fail('unfinished round persisted after reload');
+  else ok('reload discards unfinished round');
+  await timed.close();
+
   // A round played to the end does count. A fake clock runs a 1-minute
   // round in moments; unanswered problems time out as misses along the way.
   const fpage = await browser.newPage();
@@ -544,9 +569,9 @@ function ok(msg) { console.log('ok: ' + msg); }
     current: document.querySelector('.rank-row.current .rank-title').textContent,
     next: document.querySelector('.rank-row.next .rank-title').textContent,
     nextSub: document.querySelector('.rank-row.next .rank-sub').textContent,
-    home: document.getElementById('player-level').textContent,
+    home: document.getElementById('rank-name').textContent,
   }));
-  if (ladder.rows !== 7 || ladder.current !== 'Asteroid Miner' || !ladder.home.endsWith('Asteroid Miner') || ladder.next !== 'Nebula Navigator' || ladder.nextSub !== '8% more mastery to go') fail('rank ladder: ' + JSON.stringify(ladder));
+  if (ladder.rows !== 7 || ladder.current !== 'Asteroid Miner' || ladder.home !== 'Asteroid Miner' || ladder.next !== 'Nebula Navigator' || ladder.nextSub !== '8% more mastery to go') fail('rank ladder: ' + JSON.stringify(ladder));
   else ok('rank ladder shows all 7 ranks, you are here (' + ladder.current + '), next up (' + ladder.next + ')');
   await tpage.keyboard.press('Escape');
   if (await tpage.locator('#rank-modal').isVisible()) fail('rank modal did not close on Escape');
