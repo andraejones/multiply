@@ -1,6 +1,6 @@
 /* Multiply service worker: precache the app shell, cache CDN assets
    (fonts, animate.css, confetti) on first use so the app runs offline. */
-var CACHE = 'multiply-v11';
+var CACHE = 'multiply-v12';
 
 var PRECACHE = [
   './',
@@ -19,7 +19,11 @@ var PRECACHE = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE)
-      .then(function (cache) { return cache.addAll(PRECACHE); })
+      .then(function (cache) {
+        return cache.addAll(PRECACHE.map(function (url) {
+          return new Request(url, { cache: 'reload' });
+        }));
+      })
       .then(function () { return self.skipWaiting(); })
   );
 });

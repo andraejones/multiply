@@ -290,6 +290,51 @@ function ok(msg) { console.log('ok: ' + msg); }
   if (fullTitle !== '4x4: weight 5') fail('full decay: ' + fullTitle + ' (expected weight 5)');
   else ok('30-day-old fact fully decayed to weight 5');
 
+  // Returning players can have many previously mastered facts due for review.
+  // Refreshing those facts should not interrupt every answer with a milestone.
+  const masteryPage = await browser.newPage();
+  await masteryPage.clock.install();
+  await masteryPage.goto(APP);
+  async function startMasteryRound(weight, daysOld) {
+    await masteryPage.evaluate(({ weight, daysOld }) => {
+      const raw = JSON.parse(localStorage.getItem('multiply-trainer'));
+      for (const fact of Object.values(raw.facts)) {
+        fact.weight = weight;
+        fact.lastCorrect = Date.now() - daysOld * 86400000;
+      }
+      raw.lastTitle = null;
+      localStorage.setItem('multiply-trainer', JSON.stringify(raw));
+    }, { weight, daysOld });
+    await masteryPage.reload();
+    await masteryPage.click('#start-btn');
+  }
+  async function answerMasteryQuestion() {
+    return masteryPage.evaluate(() => {
+      const problem = document.getElementById('problem-display').textContent;
+      const [a, b] = problem.split('×').map(Number);
+      document.getElementById('answer-input').value = String(a * b);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      return document.getElementById('celebration-overlay').style.display !== 'none'
+        && document.getElementById('celebration-msg').textContent === problem + ' Mastered!';
+    });
+  }
+  await startMasteryRound(1, 30);
+  let repeatCelebrations = 0;
+  for (let i = 0; i < 3; i++) {
+    if (await answerMasteryQuestion()) repeatCelebrations++;
+    await masteryPage.clock.runFor(2600);
+  }
+  if ((await masteryPage.locator('#session-score').textContent()) !== '3 correct') fail('review answers did not all count');
+  if (repeatCelebrations) fail('reviewing old gold facts triggered ' + repeatCelebrations + ' repeated mastery celebrations');
+  else ok('reviewing old gold facts does not repeat mastery celebrations');
+  await startMasteryRound(5, 0);
+  if (await answerMasteryQuestion()) fail('first correct answer on a new fact triggered mastery');
+  else ok('first correct answer on a new fact does not trigger mastery');
+  await startMasteryRound(3, 0);
+  if (!(await answerMasteryQuestion())) fail('newly earned gold did not trigger mastery celebration');
+  else ok('newly earned gold triggers mastery celebration');
+  await masteryPage.close();
+
   // Decayed facts must re-enter the practice rotation (picker uses effective
   // weight). Master all facts recently except a fully-decayed 7x8, restrict a
   // sandbox session to the 7s: 7x8 has effective weight 5 vs 1 for the other

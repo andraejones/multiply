@@ -1094,6 +1094,7 @@
 
     if (value === correctAnswer) {
       input.value = '';
+      var wasMastered = fact.weight <= 2;
       var oldWeight = getEffectiveWeight(fact);
       if (!session.sandboxMode) {
         fact.correct++;
@@ -1114,8 +1115,9 @@
       playCorrectSound();
       updateHud();
 
-      // Check for gold mastery milestone (weight dropped to 2 or below)
-      var justMastered = !session.sandboxMode && fact.weight <= 2 && oldWeight > 2;
+      // Celebrate earning gold; refreshing previously earned gold after decay
+      // is routine review and should not interrupt the game.
+      var justMastered = !session.sandboxMode && fact.weight <= 2 && !wasMastered;
 
       // Check for level-up
       var currentLevel = getPlayerLevel();
