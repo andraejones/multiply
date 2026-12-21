@@ -34,18 +34,18 @@
   <circle cx="57" cy="33" r="0.8" fill="#fff" opacity="0.45"/>
   <path d="M52 8 l1.1 2.6 2.6 1.1 -2.6 1.1 -1.1 2.6 -1.1 -2.6 -2.6 -1.1 2.6 -1.1z" fill="#FDE68A"/>
   <g id="art">
-  <g transform="rotate(-18 32 33)">
+  <g transform="rotate(-14 32 37)">
     <!-- back half of the ring, behind the planet -->
-    <path d="M5 33 A27 7.5 0 0 1 59 33" fill="none" stroke="url(#ring)" stroke-width="3.2" opacity="0.75"/>
+    <path d="M4 37 A28 10 0 0 1 60 37" fill="none" stroke="url(#ring)" stroke-width="3.6" opacity="0.75"/>
   </g>
-  <circle cx="32" cy="31" r="17" fill="url(#planet)"/>
+  <circle cx="32" cy="31" r="21" fill="url(#planet)"/>
   <g stroke="#fff" stroke-width="5.6" stroke-linecap="round">
-    <line x1="26" y1="24.5" x2="38" y2="36.5"/>
-    <line x1="38" y1="24.5" x2="26" y2="36.5"/>
+    <line x1="25" y1="22" x2="39" y2="36"/>
+    <line x1="39" y1="22" x2="25" y2="36"/>
   </g>
-  <g transform="rotate(-18 32 33)">
+  <g transform="rotate(-14 32 37)">
     <!-- front half of the ring, across the planet -->
-    <path d="M5 33 A27 7.5 0 0 0 59 33" fill="none" stroke="url(#ring)" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M4 37 A28 10 0 0 0 60 37" fill="none" stroke="url(#ring)" stroke-width="3.6" stroke-linecap="round"/>
   </g>
   </g>
 </svg>

@@ -140,6 +140,55 @@ h2 {
   margin-top: -12px;
 }
 
+.icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.15em;
+  pointer-events: none;
+}
+
+.name-btn .icon,
+.mute-btn .icon,
+.end-btn .icon,
+#numpad .icon,
+.history-day-share .icon,
+#history-share-week-btn .icon,
+#share-modal .modal-icon .icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#rank-badge .icon,
+.modal-icon .icon,
+#celebration-icon .icon {
+  display: block;
+  margin: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #rank-badge .icon {
+    animation: float-badge 4s ease-in-out infinite;
+  }
+
+  #celebration-icon .icon {
+    animation: reward-pop 450ms ease-out;
+  }
+}
+
+@keyframes float-badge {
+  50% { transform: translateY(-3px) rotate(4deg); }
+}
+
+@keyframes reward-pop {
+  from { transform: scale(0.5) rotate(-12deg); }
+  65% { transform: scale(1.12) rotate(4deg); }
+}
+
 button {
   touch-action: manipulation;
 }
@@ -155,6 +204,10 @@ button {
   align-items: center;
   gap: 12px;
   margin-bottom: 6px;
+}
+
+.app-logo {
+  flex: none;
 }
 
 .app-header h1 {
@@ -178,6 +231,7 @@ button {
 }
 
 .mute-btn {
+  color: var(--text);
   margin-left: auto;
   flex: none;
   width: 46px;
@@ -444,8 +498,8 @@ button {
   border: 1px solid #393d59;
 }
 
-.home-nav-row span {
-  font-size: 1.35rem;
+.home-nav-row .icon {
+  font-size: 1.55rem;
 }
 
 #home > .stats-row {
@@ -941,6 +995,7 @@ button {
 }
 
 .history-day-share {
+  color: var(--primary);
   background: none;
   border: none;
   font-size: 1.2rem;
@@ -1092,7 +1147,7 @@ button {
   box-shadow: 0 12px 48px rgba(0,0,0,0.5);
 }
 
-.modal-emoji {
+.modal-icon {
   font-size: 3rem;
 }
 
@@ -1139,8 +1194,8 @@ button {
   z-index: 2;
 }
 
-#streak-lost-emoji,
-#celebration-emoji {
+#streak-lost-icon,
+#celebration-icon {
   font-size: 5rem;
 }
 
@@ -1548,7 +1603,7 @@ button {
   text-align: left;
 }
 .rank-row.locked {
-  opacity: 0.45;
+  opacity: 0.78;
 }
 .rank-row.winback {
   opacity: 0.75;
@@ -1562,8 +1617,9 @@ button {
   border-style: dashed;
 }
 .rank-badge {
-  font-size: 1.6rem;
+  font-size: 1.95rem;
   width: 2rem;
+  flex: none;
   text-align: center;
 }
 .rank-info {

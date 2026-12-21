@@ -68,6 +68,16 @@ function ok(msg) { console.log('ok: ' + msg); }
   if (!/Current Rank:/.test(rank)) fail('player level missing: ' + rank);
   else ok('player level: ' + rank.trim());
 
+  // SVG references must resolve even when playing directly from disk.
+  const icons = await page.locator('#home .icon use').evaluateAll(nodes =>
+    nodes.map(node => node.getBBox().width)
+  );
+  if (icons.length < 9 || icons.some(width => !width)) fail('missing home artwork');
+  else ok('home icons render');
+  await page.click('#mute-btn');
+  if (await page.locator('#mute-btn use').getAttribute('href') !== '#icon-muted') fail('mute icon did not change');
+  await page.click('#mute-btn');
+
   // Starfield flies on the home screen (max drift across 10 stars over 700ms)
   const starDrift = (samples) => page.evaluate(async (n) => {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -413,7 +423,7 @@ function ok(msg) { console.log('ok: ' + msg); }
   await fpage.waitForTimeout(200);
   if (!(await fpage.locator('#last-round-btn').isVisible())) fail('last round stats lost on reload');
   else ok('last round stats saved and survive reload');
-  if ((await fpage.locator('#name-btn').textContent()).trim() !== 'Hi, Maya! 👋') fail('name lost on reload');
+  if ((await fpage.locator('#name-btn').textContent()).trim() !== 'Hi, Maya!') fail('name lost on reload');
   else ok('name survives reload');
   await fpage.click('#history-btn');
   if (await fpage.locator('.history-summary-card').count() !== 2) fail('full round missing from history');
@@ -429,7 +439,7 @@ function ok(msg) { console.log('ok: ' + msg); }
 
   // Share one day of history by link. The name must not be readable in the
   // link, even after undoing the base64.
-  const myRow = (await fpage.locator('#history-list .history-day').first().textContent()).replace('📲', '').trim();
+  const myRow = (await fpage.locator('#history-list .history-day').first().textContent()).trim();
   const myRounds = await fpage.locator('#history-list .history-round').allTextContents();
   if (myRounds.length !== 1 || !/^\d{1,2}:\d{2} (AM|PM) · 1 min round\d+\/\d+ \d+%$/.test(myRounds[0])) fail('round details in history: ' + JSON.stringify(myRounds));
   else ok('history lists the round with time and timer: ' + myRounds[0]);
@@ -461,10 +471,11 @@ function ok(msg) { console.log('ok: ' + msg); }
     rows: await rpage.locator('#shared-history-list .history-day').count(),
     rounds: await rpage.locator('#shared-history-list .history-round').allTextContents(),
     rank: await rpage.locator('#shared-rank').textContent(),
+    badge: await rpage.locator('#shared-rank use').getAttribute('href'),
     query: await rpage.evaluate(() => location.search),
   };
   if (shared.active !== 1 || shared.title !== "Maya's History" || shared.by !== 'Shared by Maya' || shared.rows !== 1 || shared.row !== myRow ||
-    shared.rounds.join() !== myRounds.join() || shared.rank !== 'Rank: 🧑‍🚀 Space Cadet' || shared.query) fail('shared history view: ' + JSON.stringify(shared) + ' expected row ' + myRow);
+    shared.rounds.join() !== myRounds.join() || shared.rank.trim().replace(/ +/g, ' ') !== 'Rank: Space Cadet' || shared.badge !== '#icon-cadet' || shared.query) fail('shared history view: ' + JSON.stringify(shared) + ' expected row ' + myRow);
   else ok('shared link shows the sender\'s name, rank, and rounds: ' + shared.rank + ', ' + shared.rounds[0]);
   const recipientHistory = await rpage.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('multiply-trainer')).history).length);
   if (recipientHistory !== 0) fail('shared history leaked into the recipient\'s own history');
@@ -571,6 +582,11 @@ function ok(msg) { console.log('ok: ' + msg); }
     nextSub: document.querySelector('.rank-row.next .rank-sub').textContent,
     home: document.getElementById('rank-name').textContent,
   }));
+  const badges = await tpage.locator('#rank-list .rank-badge use').evaluateAll(nodes =>
+    nodes.filter(node => node.getBBox().width > 0).map(node => node.getAttribute('href'))
+  );
+  if (new Set(badges).size !== 7) fail('missing or duplicate rank artwork');
+  else ok('all seven ranks have unique artwork');
   if (ladder.rows !== 7 || ladder.current !== 'Asteroid Miner' || ladder.home !== 'Asteroid Miner' || ladder.next !== 'Nebula Navigator' || ladder.nextSub !== '8% more mastery to go') fail('rank ladder: ' + JSON.stringify(ladder));
   else ok('rank ladder shows all 7 ranks, you are here (' + ladder.current + '), next up (' + ladder.next + ')');
   await tpage.keyboard.press('Escape');

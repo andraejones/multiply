@@ -20,18 +20,166 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Shared artwork stays inline for offline and file:// play. -->
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="gold" x2=".3" y2="1">
+        <stop stop-color="#fff5a2"/><stop offset=".46" stop-color="#ffce45"/><stop offset="1" stop-color="#ff8b20"/>
+      </linearGradient>
+      <linearGradient id="ice" x2=".25" y2="1">
+        <stop stop-color="#fff"/><stop offset=".6" stop-color="#def4ff"/><stop offset="1" stop-color="#859deb"/>
+      </linearGradient>
+      <linearGradient id="coral" x2=".25" y2="1">
+        <stop stop-color="#ffac76"/><stop offset="1" stop-color="#fc3c61"/>
+      </linearGradient>
+      <linearGradient id="aqua" x2=".3" y2="1">
+        <stop stop-color="#a7ffea"/><stop offset="1" stop-color="#14aadc"/>
+      </linearGradient>
+      <linearGradient id="orbit" x2=".6" y2="1">
+        <stop stop-color="#edbaff"/><stop offset=".5" stop-color="#a17bff"/><stop offset="1" stop-color="#5540d1"/>
+      </linearGradient>
+      <linearGradient id="visor" x2=".5" y2="1">
+        <stop stop-color="#426ccc"/><stop offset=".6" stop-color="#202a68"/><stop offset="1" stop-color="#111333"/>
+      </linearGradient>
+      <path id="spark" d="M0-8 Q1-1 7 0 Q1 1 0 8 Q-1 1-7 0 Q-1-1 0-8" fill="#fffbd0"/>
+      <path id="star-shape" d="M29 6Q32 0 35 6L43 21L59 24Q65 25 60 30L49 42L51 57Q52 63 46 60L32 53L18 60Q12 63 13 57L15 42L4 30Q-1 25 5 24L21 21Z"/>
+    </defs>
+
+    <!-- Interface controls -->
+    <symbol id="icon-edit" viewBox="0 0 24 24">
+      <path d="M4 15 16 3q2-2 4 0l1 1q2 2 0 4L9 20l-7 2zM14 5l5 5" />
+    </symbol>
+    <symbol id="icon-share" viewBox="0 0 24 24">
+      <path d="M12 15V2m-5 5 5-5 5 5M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/>
+    </symbol>
+    <symbol id="icon-sound" viewBox="0 0 24 24">
+      <path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6M19 5q6 7 0 14"/>
+    </symbol>
+    <symbol id="icon-muted" viewBox="0 0 24 24">
+      <path d="M3 9h4l5-5v16l-5-5H3zM16 10l5 5m0-5-5 5"/>
+    </symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m3 12 6 6L21 6" stroke-width="3"/></symbol>
+    <symbol id="icon-delete" viewBox="0 0 24 24">
+      <path d="M8 5h12q2 0 2 2v10q0 2-2 2H8l-6-7zM11 9l6 6m0-6-6 6"/>
+    </symbol>
+
+    <!-- Achievements and activities -->
+    <symbol id="icon-star" viewBox="0 0 64 64">
+      <use href="#star-shape" fill="url(#gold)"/>
+      <path d="M32 8 29 27 8 28 23 24Z" fill="#fff7bd"/>
+      <path d="M32 32 48 57 32 49 16 57Z" fill="#f47e13" opacity=".45"/>
+    </symbol>
+    <symbol id="icon-flame" viewBox="0 0 64 64">
+      <path fill="url(#coral)" d="M26 2Q44 11 43 30Q50 27 50 18C70 42 51 62 32 62S0 44 14 25Q14 33 20 34Q15 24 25 14Q29 9 26 2"/>
+      <path fill="url(#gold)" d="M32 24C32 36 17 41 21 52C26 66 46 60 45 47Q45 36 32 24"/>
+      <path fill="#fff7be" d="M33 42Q21 58 33 59Q43 56 33 42"/>
+    </symbol>
+    <symbol id="icon-target" viewBox="0 0 64 64">
+      <circle cx="29" cy="35" r="28" fill="url(#coral)"/>
+      <circle cx="29" cy="35" r="18" stroke="#fff" stroke-width="7" fill="none"/>
+      <circle cx="29" cy="35" r="8" fill="#fff"/>
+      <path d="M29 35 54 10" stroke="#27336c" stroke-width="5" stroke-linecap="round"/>
+      <path d="m43 21 1-10L56 1v8h8L53 21z" fill="url(#aqua)"/>
+    </symbol>
+    <symbol id="icon-trophy" viewBox="0 0 64 64">
+      <path d="M17 12H5q0 19 17 19m25-19h12q0 19-17 19" fill="none" stroke="#ffbb38" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M28 36h8v9q0 6 11 7v6H17v-6q11-1 11-7z" fill="url(#gold)"/>
+      <path d="M13 6h38q0 36-19 36T13 6" fill="url(#gold)"/>
+      <rect x="11" y="4" width="42" height="6" rx="3" fill="#fff1a7"/>
+      <use href="#star-shape" transform="translate(21 11) scale(.35)" fill="#dc741c"/>
+      <rect x="13" y="54" width="38" height="8" rx="4" fill="url(#orbit)"/>
+    </symbol>
+    <symbol id="icon-chart" viewBox="0 0 64 64">
+      <rect x="4" y="32" width="15" height="27" rx="5" fill="url(#orbit)"/>
+      <rect x="24" y="20" width="15" height="39" rx="5" fill="url(#aqua)"/>
+      <rect x="44" y="5" width="15" height="54" rx="5" fill="url(#gold)"/>
+    </symbol>
+    <symbol id="icon-skills" viewBox="0 0 64 64">
+      <path fill="url(#orbit)" d="M3 50 32 34 61 50 32 64Z"/>
+      <path fill="url(#aqua)" d="M3 37 32 21 61 37 32 52Z"/>
+      <use href="#star-shape" fill="url(#gold)" transform="translate(11 0) scale(.66)"/>
+    </symbol>
+
+    <!-- Rank illustrations -->
+    <symbol id="icon-cadet" viewBox="0 0 64 64">
+      <rect x="13" y="44" width="38" height="17" rx="8" fill="url(#ice)"/>
+      <rect x="21" y="51" width="22" height="9" rx="3" fill="#535cb6"/>
+      <circle cx="26" cy="55.5" r="2.5" fill="#68ffdb"/>
+      <path d="M33 55h5" stroke="#ffd459" stroke-width="3" stroke-linecap="round"/>
+      <rect x="2" y="21" width="60" height="19" rx="6" fill="url(#gold)"/>
+      <rect x="6" y="3" width="52" height="47" rx="22" fill="url(#ice)"/>
+      <rect x="11" y="12" width="42" height="33" rx="15" fill="url(#visor)" stroke="#7892e8" stroke-width="2"/>
+      <path d="M17 23q2-6 10-6" fill="none" stroke="#a3eaff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M23 28v3m18-3v3m-13 4q4 5 8 0" fill="none" stroke="#8affee" stroke-width="3" stroke-linecap="round"/>
+      <use href="#spark" x="53" y="10"/>
+    </symbol>
+    <symbol id="icon-pilot" viewBox="0 0 64 64">
+      <path fill="url(#gold)" d="M24 43h16l-8 21z"/>
+      <path fill="url(#aqua)" d="M32 12 3 41v11l29-11 29 11V41Z"/>
+      <path fill="url(#ice)" d="M32 1Q20 12 23 41l-7 13 16-5 16 5-7-13Q44 12 32 1"/>
+      <path fill="url(#visor)" d="M32 13Q26 18 27 31l5-2 5 2Q38 18 32 13"/>
+      <use href="#spark" x="12" y="14"/>
+    </symbol>
+    <symbol id="icon-miner" viewBox="0 0 64 64">
+      <path fill="url(#orbit)" d="M4 41 15 22 36 19 52 36 44 57 18 62Z"/>
+      <path fill="#5746ac" d="m4 41 16 6 13-12 19 1-8 21-26 5Z"/>
+      <path stroke="#ffba55" stroke-width="8" stroke-linecap="round" d="M12 54 46 18"/>
+      <path d="M17 7Q55 0 60 47L42 23Z" fill="url(#ice)"/>
+      <rect x="35" y="10" width="14" height="15" rx="3" transform="rotate(42 42 17)" fill="url(#aqua)"/>
+      <use href="#spark" x="12" y="25"/>
+    </symbol>
+    <symbol id="icon-rocket" viewBox="0 0 64 64">
+      <path fill="url(#gold)" d="M16 39Q5 43 3 61Q21 59 25 48Z"/>
+      <path fill="url(#coral)" d="M22 20Q8 19 1 35l14 1 13 13 1 14q16-7 15-21Z"/>
+      <path fill="url(#ice)" d="M12 34Q31 1 62 2 63 33 30 52Z"/>
+      <path fill="url(#coral)" d="M40 6Q50 2 62 2q0 12-4 22Z"/>
+      <circle cx="38" cy="26" r="8" fill="url(#aqua)" stroke="#293670" stroke-width="3"/>
+      <path d="M15 49 28 36" stroke="#8958ed" stroke-width="6" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-galaxy" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="22" fill="url(#orbit)"/>
+      <path d="M17 27q13 7 30-8M21 44q17 4 29-11" stroke="#e7cfff" opacity=".6" fill="none" stroke-width="4"/>
+      <path d="M10 33C-21 74 89 15 53 23" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
+      <use href="#spark" x="11" y="11"/><use href="#spark" x="53" y="51"/>
+    </symbol>
+    <symbol id="icon-commander" viewBox="0 0 64 64">
+      <path fill="url(#gold)" d="M2 14 32 24 62 14 56 33 32 47 8 33Z"/>
+      <path d="M4 23 32 35 60 23" stroke="#d47729" stroke-width="3" fill="none"/>
+      <path fill="url(#aqua)" stroke="#ffe184" stroke-width="3" d="M32 5 51 14V33Q51 49 32 60 13 49 13 33V14Z"/>
+      <circle cx="32" cy="30" r="16" fill="url(#visor)"/>
+      <use href="#star-shape" fill="url(#gold)" transform="translate(18 16) scale(.44)"/>
+    </symbol>
+    <symbol id="icon-master" viewBox="0 0 64 64">
+      <circle cx="32" cy="35" r="27" fill="url(#orbit)"/>
+      <path fill="url(#gold)" d="M6 20 22 32 32 8 42 32 58 20 51 49H13Z"/>
+      <rect x="12" y="46" width="40" height="7" rx="3" fill="#fff099"/>
+      <path fill="url(#aqua)" d="M32 23 40 34 32 44 24 34Z"/>
+      <use href="#spark" x="32" y="8"/><use href="#spark" x="7" y="18"/><use href="#spark" x="57" y="18"/>
+    </symbol>
+  </svg>
+
 
   <div id="star-field"></div>
 
   <!-- HOME SCREEN -->
   <section id="home" class="active">
     <header class="app-header">
-      <img src="favicon.svg" alt="" width="46" height="46">
+      <svg class="app-logo" width="46" height="46" viewBox="0 0 64 64" aria-hidden="true">
+        <use href="#spark" x="54" y="10"/>
+        <use href="#spark" transform="translate(10 16) scale(.65)"/>
+        <g fill="none" stroke="url(#gold)" stroke-width="3.6">
+          <path transform="rotate(-14 32 37)" d="M4 37A28 10 0 0 1 60 37"/>
+          <circle cx="32" cy="31" r="21" fill="url(#orbit)" stroke="none"/>
+          <path transform="rotate(-14 32 37)" d="M4 37A28 10 0 0 0 60 37"/>
+        </g>
+        <path d="M25 22 39 36M39 22 25 36" stroke="white" stroke-linecap="round" stroke-width="5.6"/>
+      </svg>
       <div>
         <h1>Multiply!</h1>
-        <button id="name-btn" class="name-btn">Add your name ✏️</button>
+        <button id="name-btn" class="name-btn"><span id="name-label">Add your name</span> <svg class="icon" aria-hidden="true"><use href="#icon-edit"></use></svg></button>
       </div>
-      <button id="mute-btn" class="mute-btn" title="Toggle sound" aria-label="Mute sound">🔊</button>
+      <button id="mute-btn" class="mute-btn" title="Toggle sound" aria-label="Mute sound"><svg class="icon" aria-hidden="true"><use href="#icon-sound"></use></svg></button>
     </header>
 
     <div id="player-level-widget" class="player-level-widget" role="button" tabindex="0" aria-label="See all ranks">
@@ -50,11 +198,11 @@
     <div class="stats-row">
       <div class="stat-box">
         <span class="stat-label">Daily Streak</span>
-        <span class="stat-value" id="daily-streak">0 🔥</span>
+        <span class="stat-value" id="daily-streak"><span id="daily-count">0</span> <svg class="icon" aria-hidden="true"><use href="#icon-flame"></use></svg></span>
       </div>
       <div class="stat-box">
         <span class="stat-label">Best Rate</span>
-        <span class="stat-value" id="personal-best">0/min ⭐</span>
+        <span class="stat-value" id="personal-best"><span id="best-rate">0/min</span> <svg class="icon" aria-hidden="true"><use href="#icon-star"></use></svg></span>
       </div>
     </div>
 
@@ -71,13 +219,13 @@
     </div>
 
     <div class="home-nav-row">
-      <button id="practice-mode-btn" class="secondary-btn"><span aria-hidden="true">🎯</span>Practice</button>
-      <button id="challenge-btn" class="secondary-btn"><span aria-hidden="true">🏆</span>Challenge</button>
+      <button id="practice-mode-btn" class="secondary-btn"><svg class="icon" aria-hidden="true"><use href="#icon-target"></use></svg>Practice</button>
+      <button id="challenge-btn" class="secondary-btn"><svg class="icon" aria-hidden="true"><use href="#icon-trophy"></use></svg>Challenge</button>
     </div>
 
     <div class="home-nav-row">
-      <button id="history-btn" class="secondary-btn"><span aria-hidden="true">📊</span>History</button>
-      <button id="weakest-btn" class="secondary-btn"><span aria-hidden="true">💪</span>Skills to Build</button>
+      <button id="history-btn" class="secondary-btn"><svg class="icon" aria-hidden="true"><use href="#icon-chart"></use></svg>History</button>
+      <button id="weakest-btn" class="secondary-btn"><svg class="icon" aria-hidden="true"><use href="#icon-skills"></use></svg>Skills to Build</button>
     </div>
 
     <button id="last-round-btn" class="secondary-btn" style="display:none;">Last Round Stats</button>
@@ -228,7 +376,7 @@
       </div>
     </div>
 
-    <button id="history-share-week-btn" class="secondary-btn" style="display:none;">📲 Share Last 7 Days</button>
+    <button id="history-share-week-btn" class="secondary-btn" style="display:none;"><svg class="icon" aria-hidden="true"><use href="#icon-share"></use></svg> Share Last 7 Days</button>
     <div id="history-list" class="history-list"></div>
     <button id="history-back-btn" class="secondary-btn">Back Home</button>
   </section>
@@ -328,9 +476,9 @@
   <section id="practice">
     <div class="practice-header">
       <span id="timer-display">5:00</span>
-      <span id="streak-display">0 🔥</span>
+      <span id="streak-display"><span id="streak-count">0</span> <svg class="icon" aria-hidden="true"><use href="#icon-flame"></use></svg></span>
       <span id="best-streak-display">Best: 0</span>
-      <button id="end-btn" class="end-btn" title="End session">✕</button>
+      <button id="end-btn" class="end-btn" title="End session" aria-label="End session"><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
     </div>
 
     <div id="problem-display" class="problem">7 × 8</div>
@@ -353,9 +501,9 @@
       <button class="numpad-btn" data-digit="7">7</button>
       <button class="numpad-btn" data-digit="8">8</button>
       <button class="numpad-btn" data-digit="9">9</button>
-      <button class="numpad-btn" id="numpad-back" aria-label="Delete digit">&#x232B;</button>
+      <button class="numpad-btn" id="numpad-back" aria-label="Delete digit"><svg class="icon" aria-hidden="true"><use href="#icon-delete"></use></svg></button>
       <button class="numpad-btn" data-digit="0">0</button>
-      <button class="numpad-btn" id="numpad-submit" aria-label="Check answer">&#x2713;</button>
+      <button class="numpad-btn" id="numpad-submit" aria-label="Check answer"><svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg></button>
     </div>
 
     <div id="feedback" role="status" class="feedback"></div>
@@ -402,7 +550,7 @@
   <!-- END ROUND CONFIRMATION MODAL -->
   <div id="end-modal" class="modal-overlay" style="display:none;">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="end-modal-title">
-      <div class="modal-emoji">🚀</div>
+      <div class="modal-icon"><svg class="icon" aria-hidden="true"><use href="#icon-rocket"></use></svg></div>
       <h2 id="end-modal-title">End this round early?</h2>
       <p class="modal-text">Rounds only count when you play to the end, so this one won't go toward your stats.</p>
       <div class="modal-buttons">
@@ -415,7 +563,7 @@
   <!-- CHALLENGE INVITE MODAL (opened from a ?code= link) -->
   <div id="challenge-invite-modal" class="modal-overlay" style="display:none;">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="invite-title">
-      <div class="modal-emoji">🚀</div>
+      <div class="modal-icon"><svg class="icon" aria-hidden="true"><use href="#icon-rocket"></use></svg></div>
       <h2 id="invite-title">You've been challenged!</h2>
       <p id="invite-details" class="invite-details"></p>
       <p id="invite-code" class="invite-code"></p>
@@ -449,7 +597,7 @@
   <!-- NAME MODAL (optional player name) -->
   <div id="name-modal" class="modal-overlay" style="display:none;">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
-      <div class="modal-emoji">🧑‍🚀</div>
+      <div class="modal-icon"><svg class="icon" aria-hidden="true"><use href="#icon-cadet"></use></svg></div>
       <h2 id="name-modal-title">What's your name?</h2>
       <p class="modal-text">Totally optional! We'll cheer you on by name, and it shows on history you share.</p>
       <input id="name-input" class="text-input" type="text" maxlength="20" autocomplete="off" placeholder="Your name">
@@ -463,7 +611,7 @@
   <!-- SHARE HISTORY MODAL -->
   <div id="share-modal" class="modal-overlay" style="display:none;">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
-      <div class="modal-emoji">📲</div>
+      <div class="modal-icon"><svg class="icon" aria-hidden="true"><use href="#icon-share"></use></svg></div>
       <h2 id="share-modal-title">Share History</h2>
       <p id="share-modal-text" class="modal-text"></p>
       <p id="share-name-hint" class="modal-text share-name-hint">Tip: add your name on the home screen so whoever opens the link knows it's yours.</p>
@@ -480,7 +628,7 @@
   <!-- RESET CONFIRMATION MODAL -->
   <div id="reset-modal" class="modal-overlay" style="display:none;">
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
-      <div class="modal-emoji">🛸</div>
+      <div class="modal-icon"><svg class="icon" aria-hidden="true"><use href="#icon-galaxy"></use></svg></div>
       <h2 id="reset-modal-title">Reset all progress?</h2>
       <p class="modal-text">All mastery, streaks, and history will be erased. This cannot be undone.</p>
       <div class="modal-buttons">
@@ -494,7 +642,7 @@
   <div id="streak-overlay" class="streak-overlay" style="display:none;">
     <div class="streak-particles" id="streak-particles"></div>
     <div class="streak-overlay-content">
-      <div id="streak-lost-emoji" class="animate__animated">💪</div>
+      <div id="streak-lost-icon" class="animate__animated"><svg class="icon" aria-hidden="true"><use href="#icon-skills"></use></svg></div>
       <div id="streak-lost-msg" class="animate__animated animate__fadeInUp">Keep going!</div>
       <div class="streak-lost-sub animate__animated animate__fadeInUp animate__delay-1s">Tap to continue</div>
     </div>
@@ -503,7 +651,7 @@
   <!-- MASTERY / LEVEL-UP CELEBRATION OVERLAY -->
   <div id="celebration-overlay" class="streak-overlay" style="display:none;">
     <div class="streak-overlay-content">
-      <div id="celebration-emoji" class="animate__animated">🏆</div>
+      <div id="celebration-icon" class="animate__animated"></div>
       <div id="celebration-msg" class="animate__animated animate__fadeInUp"></div>
       <div class="streak-lost-sub animate__animated animate__fadeInUp animate__delay-1s">Tap to continue</div>
     </div>

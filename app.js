@@ -569,13 +569,13 @@
 
   // --- Player Levels (space-themed) ---
   var LEVELS = [
-    { min: 0,   title: 'Space Cadet',       badge: '\uD83E\uDDD1\u200D\uD83D\uDE80' },
-    { min: 3,   title: 'Star Pilot',         badge: '\u2708\uFE0F' },
-    { min: 8,   title: 'Asteroid Miner',     badge: '\u26CF\uFE0F' },
-    { min: 18,  title: 'Nebula Navigator',   badge: '\uD83D\uDE80' },
-    { min: 35,  title: 'Galaxy Explorer',    badge: '\uD83C\uDF00' },
-    { min: 60,  title: 'Star Commander',     badge: '\uD83C\uDF96\uFE0F' },
-    { min: 100, title: 'Universe Master',    badge: '\uD83C\uDF0C' },
+    { min: 0,   title: 'Space Cadet',       badge: 'cadet' },
+    { min: 3,   title: 'Star Pilot',         badge: 'pilot' },
+    { min: 8,   title: 'Asteroid Miner',     badge: 'miner' },
+    { min: 18,  title: 'Nebula Navigator',   badge: 'rocket' },
+    { min: 35,  title: 'Galaxy Explorer',    badge: 'galaxy' },
+    { min: 60,  title: 'Star Commander',     badge: 'commander' },
+    { min: 100, title: 'Universe Master',    badge: 'master' },
   ];
 
   // --- State ---
@@ -899,12 +899,23 @@
     return LEVELS[levelIndex];
   }
 
+  function createIcon(name) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    var use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', '#icon-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
   // --- Celebration Overlay (reusable for mastery + level-up) ---
   var celebrationQueue = [];
   var celebrationShowing = false;
 
-  function queueCelebration(emoji, msg, confettiOpts) {
-    celebrationQueue.push({ emoji: emoji, msg: msg, confettiOpts: confettiOpts });
+  function queueCelebration(icon, msg, confettiOpts) {
+    celebrationQueue.push({ icon: icon, msg: msg, confettiOpts: confettiOpts });
     if (!celebrationShowing) showNextCelebration();
   }
 
@@ -918,11 +929,11 @@
     var item = celebrationQueue.shift();
     var overlay = document.getElementById('celebration-overlay');
 
-    var emojiEl = document.getElementById('celebration-emoji');
-    emojiEl.textContent = item.emoji;
-    emojiEl.className = '';
-    void emojiEl.offsetWidth;
-    emojiEl.className = 'animate__animated animate__bounceIn';
+    var iconEl = document.getElementById('celebration-icon');
+    iconEl.replaceChildren(createIcon(item.icon));
+    iconEl.className = '';
+    void iconEl.offsetWidth;
+    iconEl.className = 'animate__animated animate__bounceIn';
 
     var msgEl = document.getElementById('celebration-msg');
     msgEl.textContent = item.msg;
@@ -970,7 +981,7 @@
 
   // --- Session HUD (streak / best / score) ---
   function updateHud() {
-    document.getElementById('streak-display').textContent = session.streak + ' \uD83D\uDD25';
+    document.getElementById('streak-count').textContent = session.streak;
     document.getElementById('best-streak-display').textContent = 'Best: ' + session.bestStreak;
     document.getElementById('session-score').textContent = session.correct + ' correct';
   }
@@ -1122,7 +1133,7 @@
         if (justMastered) {
           playMasterySound();
           queueCelebration(
-            '\uD83C\uDFC6',
+            'trophy',
             parts[0] + ' \u00D7 ' + parts[1] + ' Mastered!',
             { particleCount: 80, spread: 70, colors: ['#34D399', '#FFD700'] }
           );
@@ -1140,7 +1151,7 @@
           playStreakSound();
           var streakPick = streakMessages[Math.floor(Math.random() * streakMessages.length)];
           queueCelebration(
-            streakPick.emoji,
+            streakPick.icon,
             session.bestStreak + ' in a row! ' + streakPick.msg,
             session.bestStreak >= 10 ? { particleCount: 60, spread: 55 } : null
           );
@@ -1166,12 +1177,12 @@
 
   // --- New Best Streak Celebration ---
   var streakMessages = [
-    { emoji: '\uD83C\uDF89', msg: 'New record!' },
-    { emoji: '\uD83C\uDFC6', msg: 'New best streak!' },
-    { emoji: '\uD83D\uDE80', msg: 'You\'re on fire!' },
-    { emoji: '\u2B50', msg: 'Superstar!' },
-    { emoji: '\uD83C\uDF1F', msg: 'Incredible!' },
-    { emoji: '\uD83D\uDCAB', msg: 'Unstoppable!' },
+    { icon: 'commander', msg: 'New record!' },
+    { icon: 'trophy', msg: 'New best streak!' },
+    { icon: 'flame', msg: 'You\'re on fire!' },
+    { icon: 'star', msg: 'Superstar!' },
+    { icon: 'master', msg: 'Incredible!' },
+    { icon: 'rocket', msg: 'Unstoppable!' },
   ];
 
   // --- Timer ---
@@ -1550,7 +1561,7 @@
       if (onShare) {
         var btn = document.createElement('button');
         btn.className = 'history-day-share';
-        btn.textContent = '📲';
+        btn.appendChild(createIcon('share'));
         btn.title = 'Share ' + formatDate(row.date);
         btn.setAttribute('aria-label', 'Share ' + formatDate(row.date));
         btn.dataset.date = row.date;
@@ -2060,7 +2071,8 @@
     } else {
       title.textContent = shared.name ? shared.name + '\'s History' : 'Shared History';
       by.textContent = shared.name ? 'Shared by ' + shared.name : 'Shared by a player who hasn\'t added a name';
-      rankEl.textContent = shared.rank ? 'Rank: ' + shared.rank.badge + ' ' + shared.rank.title : '';
+      rankEl.replaceChildren();
+      if (shared.rank) rankEl.append('Rank: ', createIcon(shared.rank.badge), ' ', shared.rank.title);
       on.textContent = 'Sent ' + formatDate(shared.sharedOn);
       var correct = 0, total = 0;
       for (var i = 0; i < shared.days.length; i++) {
@@ -2146,11 +2158,11 @@
 
   // --- Home ---
   function renderHome() {
-    document.getElementById('name-btn').textContent = data.name ? 'Hi, ' + data.name + '! \uD83D\uDC4B' : 'Add your name \u270F\uFE0F';
+    document.getElementById('name-label').textContent = data.name ? 'Hi, ' + data.name + '!' : 'Add your name';
     // A streak only stays alive through yesterday; show 0 once a day is missed
     var streakAlive = data.lastPracticeDate && daysSince(data.lastPracticeDate) <= 1;
-    document.getElementById('daily-streak').textContent = (streakAlive ? data.dailyStreak : 0) + ' \uD83D\uDD25';
-    document.getElementById('personal-best').textContent = data.personalBest + '/min \u2B50';
+    document.getElementById('daily-count').textContent = streakAlive ? data.dailyStreak : 0;
+    document.getElementById('best-rate').textContent = data.personalBest + '/min';
     updateMuteBtn();
     renderProgressGrid();
 
@@ -2160,7 +2172,7 @@
     var levelIndex = LEVELS.indexOf(level);
     var nextLevel = LEVELS[levelIndex + 1] || null;
 
-    document.getElementById('rank-badge').textContent = level.badge;
+    document.getElementById('rank-badge').replaceChildren(createIcon(level.badge));
     document.getElementById('rank-name').textContent = level.title;
 
     // Progress bar: how far through current level toward next
@@ -2358,7 +2370,7 @@
   // --- Event Listeners ---
   function updateMuteBtn() {
     document.getElementById('mute-btn').setAttribute('aria-pressed', String(data.settings.muted));
-    document.getElementById('mute-btn').textContent = data.settings.muted ? '🔇' : '🔊';
+    document.querySelector('#mute-btn use').setAttribute('href', data.settings.muted ? '#icon-muted' : '#icon-sound');
   }
   document.getElementById('mute-btn').addEventListener('click', function () {
     data.settings.muted = !data.settings.muted;
@@ -2544,7 +2556,7 @@
     document.getElementById('rank-mastery').textContent = 'Your mastery score: ' + pct + '%';
     var note = document.getElementById('rank-note');
     note.textContent = earned > current ? 'You\'ve been away! Play a round today to win back ' +
-      LEVELS[earned].badge + ' ' + LEVELS[earned].title + '.' : next === -1 ? 'You reached the top rank!' : '';
+      LEVELS[earned].title + '.' : next === -1 ? 'You reached the top rank!' : '';
     note.style.display = note.textContent ? '' : 'none';
 
     var list = document.getElementById('rank-list');
@@ -2555,7 +2567,7 @@
         i <= earned ? ' winback' : ' locked');
       var badge = document.createElement('span');
       badge.className = 'rank-badge';
-      badge.textContent = LEVELS[i].badge;
+      badge.appendChild(createIcon(LEVELS[i].badge));
       var info = document.createElement('span');
       info.className = 'rank-info';
       var title = document.createElement('span');
